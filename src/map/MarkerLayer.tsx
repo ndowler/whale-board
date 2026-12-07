@@ -82,6 +82,11 @@ export const MarkerLayer = memo(function MarkerLayer({
   // Unrelated sightings must not pile up or sit on track lines; nudge them
   // clear (track heads keep their true spot).
   const { offsets, merged, clusterSize } = layoutMarkers(sightings, tracks, frame.projection, damp);
+  // SVG paints in document order: oldest first so the newest sits on top,
+  // and the selected marker above everything.
+  const ordered = [...sightings].sort((a, b) => a.epochMs - b.epochMs);
+  const sel = ordered.findIndex((s) => s.id === selectedId);
+  if (sel >= 0) ordered.push(...ordered.splice(sel, 1));
 
   return (
     <g className="markers">
@@ -94,15 +99,19 @@ export const MarkerLayer = memo(function MarkerLayer({
           <stop offset="100%" stopColor="#050d15" stopOpacity="0" />
         </radialGradient>
       </defs>
-      {sightings.map((s, i) => {
+      {ordered.map((s, i) => {
         const p = frame.projection([s.lng, s.lat]);
         if (!p) return null;
         const d = decay(s, nowMs, windowHours);
         if (merged.has(s.id)) return null;
-        const off = offsets.get(s.id);
         const cluster = clusterSize.get(s.id) ?? 0;
         const face = facing.get(s.id);
         const selected = s.id === selectedId;
+        // History steps back to a small species dot. Selection, focus pings,
+        // count badges and the fresher two-thirds of the window keep the plate.
+        const plate = selected || highlighted.has(s.id) || cluster > 1 || d.age < 1 / 3;
+        // Only plates need nudging clear; a dot stays on its reported spot.
+        const off = plate ? offsets.get(s.id) : undefined;
         const cls = [
           'marker',
           `marker--${s.species}`,
@@ -136,35 +145,43 @@ export const MarkerLayer = memo(function MarkerLayer({
             }}
             onMouseEnter={() => onSelect(s.id)}
           >
-            <g className="marker__scale" transform={`scale(${selected ? 1.15 : d.scale})`}>
-              <ellipse className="marker__disc" rx={92} ry={52} fill="url(#marker-disc)" />
-              {selected && (
-                <>
-                  <circle className="marker__ring marker__ring--outer" r={100} />
-                  <circle className="marker__ring" r={90} />
-                </>
-              )}
-              <g className="marker__breathe">
-                <g
-                  className="marker__face"
-                  transform={
-                    face
-                      ? `rotate(${face.tilt}) scale(${face.flip ? -1 : 1}, 1)`
-                      : undefined
-                  }
-                >
-                  <MarkerArt species={s.species} />
+            {plate ? (
+              <g className="marker__scale" transform={`scale(${selected ? 1.15 : d.scale})`}>
+                <ellipse className="marker__disc" rx={92} ry={52} fill="url(#marker-disc)" />
+                {selected && (
+                  <>
+                    <circle className="marker__ring marker__ring--outer" r={100} />
+                    <circle className="marker__ring" r={90} />
+                  </>
+                )}
+                <g className="marker__breathe">
+                  <g
+                    className="marker__face"
+                    transform={
+                      face
+                        ? `rotate(${face.tilt}) scale(${face.flip ? -1 : 1}, 1)`
+                        : undefined
+                    }
+                  >
+                    <MarkerArt species={s.species} />
+                  </g>
                 </g>
+                {cluster > 1 && (
+                  <g className="marker__badge" transform="translate(66, -38)">
+                    <circle r={22} />
+                    <text textAnchor="middle" dy="0.35em">
+                      {cluster}
+                    </text>
+                  </g>
+                )}
               </g>
-              {cluster > 1 && (
-                <g className="marker__badge" transform="translate(66, -38)">
-                  <circle r={22} />
-                  <text textAnchor="middle" dy="0.35em">
-                    {cluster}
-                  </text>
-                </g>
-              )}
-            </g>
+            ) : (
+              <g className="marker__scale">
+                {/* Invisible hit disc keeps a >=44px tap target on phones. */}
+                <circle r={44} fill="transparent" />
+                <circle className="marker__dot" r={14} />
+              </g>
+            )}
           </g>
         );
       })}
