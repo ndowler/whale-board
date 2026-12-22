@@ -137,6 +137,8 @@ acartia /current ──poll──▶ normalize ──merge──▶ in-memory st
 
 ## Data, attribution & licenses
 
+- **Code**: [MIT](LICENSE). The license does not cover the sightings or
+  coastline data below, which keep their own terms.
 - **Sightings**: Acartia Data Cooperative — Orca Network via Conserve.io and
   partners. The data is contributor-owned with an attribution norm (not a
   blanket CC license). This project displays it **non-commercially with
