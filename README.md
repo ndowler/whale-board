@@ -8,8 +8,17 @@ it was seen. Fresh sightings glow bright and animate in; older ones fade and
 shrink toward the edge of the freshness window. Quiet water is a designed
 state, not an error.
 
-Tier 1 of the project PRD: sightings only — no hydrophone, no ML, no backend.
-A pure React SPA; state lives in memory and rehydrates from a fresh poll.
+![The Whale Board showing orca tracks across Puget Sound, with arrows for direction and a species guide on the right.](docs/screenshots/after-tracks-desktop.png)
+
+*Sample view from the tracks scenario.* Follow a line toward its arrowhead to find the most recent report. Each dot behind it marks an earlier sighting. The glow reflects uncertainty about where the animal was seen.
+
+[Compare the old markers](docs/screenshots/before-stacked-desktop.png) · [Inspect a group](docs/screenshots/after-tracks-popover.png) · [See the phone layout](docs/screenshots/after-tracks-mobile.png)
+
+### Try a day on the water
+
+Run the development server below, then append `?scenario=tracks` to the local URL. Select a whale to see which reports belong together. Try `?demo=1&poll=10` to see new sample sightings arrive, or `?scenario=live` to replay a crowded day from the saved data. These examples use fixture mode.
+
+The board runs in the browser and rebuilds its view from each fresh poll.
 
 ## Running it
 
